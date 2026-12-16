@@ -1,0 +1,49 @@
+name: English Quest Neural Audio
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/audio.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  generate-audio:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install Edge TTS
+        run: pip install edge-tts
+
+      - name: Generate neural audio
+        run: |
+          mkdir -p audio
+          edge-tts \
+            --voice en-GB-RyanNeural \
+            --rate=-10% \
+            --text "Welcome to English Quest. Listen carefully and answer the questions." \
+            --write-media audio/test-male.mp3
+
+          edge-tts \
+            --voice en-GB-SoniaNeural \
+            --rate=-10% \
+            --text "You will hear each recording twice. Now look at the questions." \
+            --write-media audio/test-female.mp3
+
+      - name: Save audio files
+        run: |
+          git config user.name "English Quest Audio"
+          git config user.email "actions@github.com"
+          git add audio
+          git diff --cached --quiet || git commit -m "Generate neural audio"
+          git push
