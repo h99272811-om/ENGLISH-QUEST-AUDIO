@@ -1,0 +1,264 @@
+
+name: Grade 7 Listening 2 - Premium Neural V1.3
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/grade7-listening2-v13.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  produce:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install audio tools
+        run: |
+          pip install --upgrade edge-tts pydub
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+
+      - name: Produce Human-Like Conversational English
+        run: |
+          cat > produce_v13.py <<'PY'
+          import asyncio
+          import edge_tts
+          import tempfile
+
+          from pathlib import Path
+          from pydub import AudioSegment
+
+          MALE = "en-GB-RyanNeural"
+          FEMALE = "en-GB-SoniaNeural"
+
+          OUT = Path("audio/grade7/model-a-v13")
+          OUT.mkdir(parents=True, exist_ok=True)
+
+          dialogue = [
+              (
+                  MALE,
+                  "Hi, Aisha! Are you ready for our school trip to the safari park on Thursday?",
+                  "-7%", "+3Hz", 320
+              ),
+              (
+                  FEMALE,
+                  "Yes, I am. I have never been there before. What time does the bus leave?",
+                  "-9%", "+2Hz", 400
+              ),
+              (
+                  MALE,
+                  "It leaves at seven thirty in the morning. We need to be at school fifteen minutes before that.",
+                  "-12%", "+0Hz", 480
+              ),
+              (
+                  FEMALE,
+                  "Great! I am going to bring a guidebook. Shall I bring some food for the animals?",
+                  "-7%", "+4Hz", 350
+              ),
+              (
+                  MALE,
+                  "No, the teacher says we must not feed them. We can bring sandwiches for ourselves, though.",
+                  "-12%", "-1Hz", 420
+              ),
+              (
+                  FEMALE,
+                  "All right. I want to see the animals with long horns. What about you?",
+                  "-9%", "+2Hz", 360
+              ),
+              (
+                  MALE,
+                  "I hope to see the camels. My brother visited the park last year and took some amazing photos of them.",
+                  "-10%", "+1Hz", 450
+              ),
+              (
+                  FEMALE,
+                  "Will we have time to visit the gift shop?",
+                  "-8%", "+3Hz", 330
+              ),
+              (
+                  MALE,
+                  "Yes, after lunch. The teacher says we will leave the park at two o'clock.",
+                  "-12%", "+0Hz", 480
+              ),
+              (
+                  FEMALE,
+                  "Excellent! I will buy a small gift for my sister. I think she would like a picture of an animal.",
+                  "-7%", "+4Hz", 350
+              ),
+              (
+                  MALE,
+                  "Remember to bring water, too. It might be hot.",
+                  "-11%", "+0Hz", 320
+              ),
+              (
+                  FEMALE,
+                  "Thanks! I can't wait!",
+                  "-6%", "+4Hz", 600
+              )
+          ]
+
+          def pause(ms):
+              return AudioSegment.silent(
+                  duration=ms,
+                  frame_rate=24000
+              ).set_channels(1)
+
+          async def speak(
+              text,
+              voice,
+              rate="-12%",
+              pitch="+0Hz"
+          ):
+              for attempt in range(3):
+                  try:
+                      with tempfile.TemporaryDirectory() as folder:
+                          path = Path(folder) / "speech.mp3"
+
+                          await edge_tts.Communicate(
+                              text=text,
+                              voice=voice,
+                              rate=rate,
+                              pitch=pitch,
+                              volume="+0%"
+                          ).save(str(path))
+
+                          audio = AudioSegment.from_mp3(path)
+                          audio = audio.set_channels(1)
+                          audio = audio.set_frame_rate(24000)
+
+                          if not len(audio):
+                              raise RuntimeError("Empty audio")
+
+                          if audio.dBFS == float("-inf"):
+                              raise RuntimeError("Silent audio")
+
+                          gain = min(
+                              -20 - audio.dBFS,
+                              -2 - audio.max_dBFS
+                          )
+
+                          audio = audio.apply_gain(gain)
+
+                          return audio
+
+                  except Exception:
+                      if attempt == 2:
+                          raise
+
+                      await asyncio.sleep(3)
+
+          async def main():
+
+              print("Producing natural dialogue V1.3")
+
+              conversation = pause(0)
+
+              for i, item in enumerate(dialogue, 1):
+
+                  voice, text, rate, pitch, gap = item
+
+                  print("Producing dialogue turn", i)
+
+                  turn = await speak(
+                      text,
+                      voice,
+                      rate,
+                      pitch
+                  )
+
+                  conversation += turn
+                  conversation += pause(gap)
+
+              # Dialogue-only comparison sample
+
+              conversation.export(
+                  OUT / "G7-A-Dialogue-V13.mp3",
+                  format="mp3",
+                  bitrate="128k"
+              )
+
+              # Full Listening 2 examination
+
+              listening = await speak(
+                  "Listening two. "
+                  "You are going to hear a dialogue "
+                  "between Salim and Aisha. "
+                  "Listen carefully and decide whether "
+                  "each statement is true or false. "
+                  "You will hear the dialogue twice.",
+                  FEMALE
+              )
+
+              listening += pause(20000)
+
+              listening += conversation
+
+              listening += pause(12000)
+
+              listening += await speak(
+                  "Now listen again.",
+                  FEMALE
+              )
+
+              listening += pause(2000)
+
+              listening += conversation
+
+              listening += pause(15000)
+
+              listening += await speak(
+                  "This is the end of the listening test.",
+                  FEMALE
+              )
+
+              listening.export(
+                  OUT / "G7-A-Listening2-V13.mp3",
+                  format="mp3",
+                  bitrate="128k"
+              )
+
+              print("Audio generation completed")
+
+              print(
+                  "Dialogue duration:",
+                  len(conversation) / 1000,
+                  "seconds"
+              )
+
+              print(
+                  "Full listening duration:",
+                  len(listening) / 1000,
+                  "seconds"
+              )
+
+          asyncio.run(main())
+          PY
+
+          python produce_v13.py
+
+      - name: Verify audio files
+        run: |
+          for f in audio/grade7/model-a-v13/*.mp3; do
+            test -s "$f"
+            ffmpeg -v error -i "$f" -f null -
+            ffprobe -v error \
+              -show_entries format=duration,size \
+              "$f"
+          done
+
+      - name: Publish V1.3 recordings
+        run: |
+          git config user.name "English Quest Audio"
+          git config user.email "actions@github.com"
+          git add audio/grade7/model-a-v13
+          git diff --cached --quiet || git commit -m "English Quest Premium Neural Audio V1.3"
+          git push
