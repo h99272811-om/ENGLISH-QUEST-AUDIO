@@ -1,4 +1,5 @@
-name: Grade 7 Model A - Neural Audio
+
+name: Grade 7 Model A - Premium Neural Audio V2
 
 on:
   workflow_dispatch:
@@ -12,6 +13,7 @@ permissions:
 jobs:
   produce:
     runs-on: ubuntu-latest
+
     steps:
       - uses: actions/checkout@v4
 
@@ -19,15 +21,14 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Install audio tools
+      - name: Install premium audio tools
         run: |
-          pip install edge-tts pydub
+          pip install --upgrade edge-tts pydub
           sudo apt-get update
           sudo apt-get install -y ffmpeg
 
-      - name: Produce Grade 7 Audio
+      - name: Produce natural neural audio
         run: |
-          mkdir -p audio/grade7/model-a
           cat > produce.py <<'PY'
           import asyncio
           import edge_tts
@@ -35,127 +36,207 @@ jobs:
           from pathlib import Path
           from pydub import AudioSegment
 
-          RYAN = "en-GB-RyanNeural"
-          SONIA = "en-GB-SoniaNeural"
-          THOMAS = "en-GB-ThomasNeural"
-          RATE = "-10%"
+          MALE = "en-GB-RyanNeural"
+          FEMALE = "en-GB-SoniaNeural"
+          RATE = "-12%"
 
-          OUT = Path("audio/grade7/model-a")
+          OUT = Path("audio/grade7/model-a-v2")
           OUT.mkdir(parents=True, exist_ok=True)
 
           texts = [
-              "Tomorrow my family is going to visit a place in the city. My sister wants to watch a film and my brother wants to go bowling, but Dad has already bought tickets for the aquarium. We are all excited to see the fish.",
-              "I am packing for our holiday. I have put my passport and toothbrush in my suitcase. Mum says it might rain when we arrive, so I will take my umbrella too. My raincoat is too small and I will leave it at home.",
-              "My uncle works in entertainment. He has worked at a theatre for six years. Today he is helping to make a film. He has a microphone and a radio, but he needs something to record the actors. He is looking for his camera.",
-              "Yesterday I saw an interesting animal at the safari park. It had four legs, long ears and a short tail. It was eating grass beside a tree. It was not a camel or a horse. Our guide told us it was a rabbit.",
-              "We are going on a journey next Friday. At first we wanted to travel by train, but there are no tickets left. We are not going to fly because the airport is far away. We have decided to catch a bus instead."
+              (
+                  FEMALE,
+                  "Tomorrow my family is going to visit a place in the city. My sister wants to watch a film and my brother wants to go bowling, but Dad has already bought tickets for the aquarium. We are all excited to see the fish."
+              ),
+              (
+                  FEMALE,
+                  "I am packing for our holiday. I have put my passport and toothbrush in my suitcase. Mum says it might rain when we arrive, so I will take my umbrella too. My raincoat is too small and I will leave it at home."
+              ),
+              (
+                  MALE,
+                  "My uncle works in entertainment. He has worked at a theatre for six years. Today he is helping to make a film. He has a microphone and a radio, but he needs something to record the actors. He is looking for his camera."
+              ),
+              (
+                  FEMALE,
+                  "Yesterday I saw an interesting animal at the safari park. It had four legs, long ears and a short tail. It was eating grass beside a tree. It was not a camel or a horse. Our guide told us it was a rabbit."
+              ),
+              (
+                  MALE,
+                  "We are going on a journey next Friday. At first we wanted to travel by train, but there are no tickets left. We are not going to fly because the airport is far away. We have decided to catch a bus instead."
+              )
           ]
 
           dialogue = [
-              (RYAN, "Hi, Ali. Are you ready for our school trip to the safari park on Thursday?"),
-              (THOMAS, "Yes, I am. I have never been there before. What time does the bus leave?"),
-              (RYAN, "It leaves at seven thirty in the morning. We need to be at school fifteen minutes before that."),
-              (THOMAS, "Great. I am going to bring a guidebook. Shall I bring some food for the animals?"),
-              (RYAN, "No, the teacher says we must not feed them. We can bring sandwiches for ourselves, though."),
-              (THOMAS, "All right. I want to see the animals with long horns. What about you?"),
-              (RYAN, "I hope to see the camels. My brother visited the park last year and took some amazing photos of them."),
-              (THOMAS, "Will we have time to visit the gift shop?"),
-              (RYAN, "Yes, after lunch. The teacher says we will leave the park at two o'clock."),
-              (THOMAS, "Excellent! I will buy a small gift for my sister. I think she would like a picture of an animal."),
-              (RYAN, "Remember to bring water, too. It might be hot."),
-              (THOMAS, "Thanks. I can't wait!")
+              (MALE, "Hi, Aisha! Are you ready for our school trip to the safari park on Thursday?"),
+              (FEMALE, "Yes, I am. I have never been there before. What time does the bus leave?"),
+              (MALE, "It leaves at seven thirty in the morning. We need to be at school fifteen minutes before that."),
+              (FEMALE, "Great! I am going to bring a guidebook. Shall I bring some food for the animals?"),
+              (MALE, "No, the teacher says we must not feed them. We can bring sandwiches for ourselves, though."),
+              (FEMALE, "All right. I want to see the animals with long horns. What about you?"),
+              (MALE, "I hope to see the camels. My brother visited the park last year and took some amazing photos of them."),
+              (FEMALE, "Will we have time to visit the gift shop?"),
+              (MALE, "Yes, after lunch. The teacher says we will leave the park at two o'clock."),
+              (FEMALE, "Excellent! I will buy a small gift for my sister. I think she would like a picture of an animal."),
+              (MALE, "Remember to bring water, too. It might be hot."),
+              (FEMALE, "Thanks! I can't wait!")
           ]
 
           def pause(ms):
-              return AudioSegment.silent(duration=ms)
+              return AudioSegment.silent(
+                  duration=ms,
+                  frame_rate=24000
+              ).set_channels(1)
 
           async def speak(text, voice):
-              with tempfile.TemporaryDirectory() as folder:
-                  path = str(Path(folder) / "speech.mp3")
-                  await edge_tts.Communicate(
-                      text, voice, rate=RATE
-                  ).save(path)
-                  return AudioSegment.from_mp3(path)
+              for attempt in range(3):
+                  try:
+                      with tempfile.TemporaryDirectory() as folder:
+                          path = Path(folder) / "speech.mp3"
+
+                          await edge_tts.Communicate(
+                              text=text,
+                              voice=voice,
+                              rate=RATE,
+                              pitch="+0Hz",
+                              volume="+0%"
+                          ).save(str(path))
+
+                          audio = AudioSegment.from_mp3(path)
+                          audio = audio.set_channels(1)
+                          audio = audio.set_frame_rate(24000)
+
+                          if not len(audio) or audio.dBFS == float("-inf"):
+                              raise RuntimeError("Empty recording")
+
+                          gain = min(
+                              -20 - audio.dBFS,
+                              -2 - audio.max_dBFS
+                          )
+
+                          return audio.apply_gain(gain)
+
+                  except Exception:
+                      if attempt == 2:
+                          raise
+                      await asyncio.sleep(3)
 
           async def main():
+
+              # LISTENING ONE
+
               l1 = await speak(
                   "Listening one. Listen carefully. "
                   "For each question, choose the correct picture. "
                   "You will hear each text twice.",
-                  SONIA
+                  FEMALE
               )
-              l1 += pause(10000)
 
-              for i, text in enumerate(texts, 1):
-                  l1 += await speak(f"Question {i}.", SONIA)
-                  l1 += pause(1000)
-                  voice = RYAN if i % 2 else SONIA
+              l1 += pause(12000)
+
+              recordings = []
+
+              for i, (voice, text) in enumerate(texts, 1):
+
                   recording = await speak(text, voice)
+                  recordings.append(recording)
+
+                  l1 += await speak(
+                      f"Question {i}.", FEMALE
+                  )
+
+                  l1 += pause(1500)
                   l1 += recording
-                  l1 += pause(3000)
+                  l1 += pause(4000)
                   l1 += recording
-                  l1 += pause(6000)
+                  l1 += pause(8000)
 
               l1 += await speak(
-                  "This is the end of listening one.", SONIA
+                  "This is the end of listening one.",
+                  FEMALE
               )
+
+              # LISTENING TWO
 
               l2 = await speak(
-                  "Listening two. Listen to the dialogue. "
-                  "Decide whether each statement is true or false. "
+                  "Listening two. "
+                  "You are going to hear a dialogue "
+                  "between Salim and Aisha. "
+                  "Listen carefully and decide whether "
+                  "each statement is true or false. "
                   "You will hear the dialogue twice.",
-                  SONIA
+                  FEMALE
               )
-              l2 += pause(15000)
+
+              l2 += pause(20000)
 
               conversation = pause(0)
+
               for voice, text in dialogue:
-                  conversation += await speak(text, voice)
-                  conversation += pause(350)
+                  turn = await speak(text, voice)
+                  conversation += turn
+                  conversation += pause(550)
 
               l2 += conversation
-              l2 += pause(8000)
+              l2 += pause(12000)
+
               l2 += await speak(
-                  "Now listen again.", SONIA
+                  "Now listen again.",
+                  FEMALE
               )
+
               l2 += pause(2000)
               l2 += conversation
-              l2 += pause(10000)
+              l2 += pause(15000)
+
               l2 += await speak(
-                  "This is the end of the listening test.", SONIA
+                  "This is the end of the listening test.",
+                  FEMALE
               )
 
-              full = l1 + pause(3000) + l2
+              # FULL LISTENING TEST
 
-              for name, recording in [
+              full = l1 + pause(4000) + l2
+
+              outputs = [
                   ("G7-A-Listening1.mp3", l1),
                   ("G7-A-Listening2.mp3", l2),
                   ("G7-A-Full.mp3", full)
-              ]:
-                  recording = recording.set_channels(1)
+              ]
+
+              for name, recording in outputs:
+
                   recording.export(
                       OUT / name,
                       format="mp3",
                       bitrate="128k"
                   )
-                  print(name, len(recording) / 1000, "seconds")
+
+                  print(
+                      name,
+                      "Duration:",
+                      round(len(recording) / 1000, 2),
+                      "seconds"
+                  )
 
           asyncio.run(main())
           PY
 
           python produce.py
 
-      - name: Verify recordings
+      - name: Verify audio quality
         run: |
-          for f in audio/grade7/model-a/*.mp3; do
+          for f in audio/grade7/model-a-v2/*.mp3; do
+            test -s "$f"
             ffmpeg -v error -i "$f" -f null -
-            ffprobe -v error -show_entries format=duration "$f"
+            ffprobe -v error \
+              -show_entries format=duration,size \
+              "$f"
           done
 
-      - name: Publish recordings
+      - name: Publish premium recordings
         run: |
           git config user.name "English Quest Audio"
           git config user.email "actions@github.com"
-          git add audio/grade7/model-a
-          git diff --cached --quiet || git commit -m "Grade 7 Model A neural recordings"
+          git add audio/grade7/model-a-v2
+          git diff --cached --quiet || git commit -m "Grade 7 Premium Natural Audio V2"
           git push
