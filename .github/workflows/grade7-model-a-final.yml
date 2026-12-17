@@ -1,0 +1,40 @@
+name: Grade 7 Model A - Final Audio V1.3
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/grade7-model-a-final.yml'
+permissions:
+  contents: write
+jobs:
+  produce:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install tools
+        run: |
+          pip install edge-tts pydub
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+      - name: Produce and assemble
+        run: |
+          python - <<'PY'
+          import asyncio, tempfile, shutil
+          from pathlib import Path
+          import edge_tts
+          from pydub import AudioSegment
+          out=Path('audio/grade7/model-a-final')
+          out.mkdir(parents=True,exist_ok=True)
+          male='en-GB-RyanNeural'
+          female='en-GB-SoniaNeural'
+          texts=[
+              (female,'-9%','+2Hz', 'Tomorrow my family is going to visit a place in the city. My sister wants to watch a film and my brother wants to go bowling, but Dad has already bought tickets for the aquarium. We are all excited to see the fish.'),
+              (female,'-11%','+0Hz', 'I am packing for our holiday. I have put my passport and toothbrush in my suitcase. Mum says it might rain when we arrive, so I will take my umbrella too. My raincoat is too small and I will leave it at home.'),
+              (male,'-10%','+0Hz', 'My uncle works in entertainment. He has worked at a theatre for six years. Today he is helping to make a film. He has a microphone and a radio, but he needs something to record the actors. He is looking for his camera.'),
+              (female,'-9%','+1Hz', 'Yesterday I saw an interesting animal at the safari park. It had four legs, long ears and a short tail. It was eating grass beside a tree. It was not a camel or a horse. Our guide told us it was a rabbit.'),
+              (male,'-11%','+0Hz', 'We are going on a journey next Friday. At first we wanted to travel by train, but there are no tickets left. We are not going to fly because the airport is far away. We have decided to catch a bus instead.')]
+          def silence(ms):
+              return AudioSegment.silent(duration=ms,frame_rate=24000).set_channels(1)
